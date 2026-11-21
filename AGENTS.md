@@ -30,7 +30,7 @@ ja aberta ou orquestrada pode manter um limite menor que o configurado no projet
 
 # sindarin-for-vscode: extensao do VS Code para o Sindarin
 
-Extensao `sindarincorp.sindarin-lang` do Marketplace: realce de sintaxe dos arquivos `.sin` e seis
+Extensao `sindarincorp.sindarin-lang` do Marketplace: realce de sintaxe dos arquivos `.sin` e quatro
 comandos que rodam a CLI do Sindarin sobre o arquivo aberto. TypeScript, esbuild, sem .NET: nao ha
 `.csproj`, o LSP de C# nao a enxerga e o `dotnet` nao a compila. Regras compartilhadas do workspace
 (estilo, git, sempre/nunca) em `../AGENTS.md`.
@@ -56,8 +56,7 @@ A extensao so conhece o Sindarin pela linha de comando (`buildArgs` em `src/exte
 
 | Comando | Argumentos |
 |---|---|
-| Interpret, Walk, Telchar | `<arquivo> --interpret` / `--walk` / `--telchar`, mais `--all --code` |
-| Telchar (no instrument) | `<arquivo> --telchar --no-instrument --all --code` |
+| Interpret, Walk | `<arquivo> --interpret` / `--walk`, mais `--all --code` |
 | Update | `--update --code` |
 | Manual | `--manual` |
 

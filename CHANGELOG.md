@@ -4,6 +4,13 @@ All notable changes to the "sindarin-for-vscode" extension will be documented in
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.5.0]
+
+- Removed the two **Telchar** commands (**Telchar** and **Telchar (no instrument)**),
+  with their editor-title buttons and the `Ctrl+Shift+Up` shortcut. The Sindarin
+  command line no longer runs Telchar: it runs in Nimloth and in the AI agent add-on.
+  Update the extension before updating Sindarin.
+
 ## [Unreleased]
 
 - Added two **Telchar** commands that run Sindarin's telchar automatic refinement

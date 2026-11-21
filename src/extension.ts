@@ -8,8 +8,6 @@ import * as https from 'https';
 type SindarinMode =
 	| 'interpret'
 	| 'walk'
-	| 'telchar'
-	| 'telcharNoInstrument'
 	| 'update'
 	| 'manual';
 
@@ -53,8 +51,6 @@ export function activate(context: vscode.ExtensionContext): void {
 	const modes: SindarinMode[] = [
 		'interpret',
 		'walk',
-		'telchar',
-		'telcharNoInstrument',
 		'update',
 		'manual',
 	];
@@ -584,10 +580,7 @@ function buildArgs(mode: SindarinMode, fileName: string | undefined): string[] {
 	switch (mode) {
 		case 'interpret':
 		case 'walk':
-		case 'telchar':
 			return [fileName as string, `--${mode}`, '--all', '--code'];
-		case 'telcharNoInstrument':
-			return [fileName as string, '--telchar', '--no-instrument', '--all', '--code'];
 		case 'update':
 			return ['--update', '--code'];
 		case 'manual':
@@ -658,12 +651,7 @@ async function runSindarin(mode: SindarinMode): Promise<void> {
 
 	let cwd: string | undefined;
 	let fileName: string | undefined;
-	if (
-		mode === 'interpret' ||
-		mode === 'walk' ||
-		mode === 'telchar' ||
-		mode === 'telcharNoInstrument'
-	) {
+	if (mode === 'interpret' || mode === 'walk') {
 		const file = await resolveActiveSinFile();
 		if (!file) {
 			return;

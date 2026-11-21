@@ -10,7 +10,7 @@
     "type": "git",
     "url": "https://github.com/guilhermeolisi/sindarin-for-vscode.git"
   },
-  "version": "0.4.1",
+  "version": "0.5.0",
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -55,11 +55,6 @@
         "when": "editorLangId == sindarin"
       },
       {
-        "command": "sindarin-lang.telchar",
-        "key": "ctrl+shift+up",
-        "when": "editorLangId == sindarin"
-      },
-      {
         "command": "sindarin-lang.update",
         "key": "ctrl+shift+u"
       },
@@ -80,18 +75,6 @@
         "title": "Walk",
         "category": "Sindarin",
         "icon": "resources/commandWalk16pxmono.png"
-      },
-      {
-        "command": "sindarin-lang.telchar",
-        "title": "Telchar",
-        "category": "Sindarin",
-        "icon": "resources/commandTelchar16pxmono.png"
-      },
-      {
-        "command": "sindarin-lang.telcharNoInstrument",
-        "title": "Telchar (no instrument)",
-        "category": "Sindarin",
-        "icon": "resources/commandTelcharNoInstrument16pxmono.png"
       },
       {
         "command": "sindarin-lang.update",
@@ -115,16 +98,6 @@
         },
         {
           "command": "sindarin-lang.walk",
-          "group": "navigation",
-          "when": "editorLangId == sindarin"
-        },
-        {
-          "command": "sindarin-lang.telchar",
-          "group": "navigation",
-          "when": "editorLangId == sindarin"
-        },
-        {
-          "command": "sindarin-lang.telcharNoInstrument",
           "group": "navigation",
           "when": "editorLangId == sindarin"
         },
