@@ -87,6 +87,9 @@ publica nada. NUNCA crie ou envie tag `v*`, nem rode `publish:vsce`, sem pedido 
 publicar e irreversivel. Os comandos, para o usuario rodar, estao na secao 12 do `SKILLS-E-SCRIPTS.md` da raiz do
 workspace; ate hoje todas as publicacoes foram pelo "Run workflow" (`gh workflow run publish.yml`), sem tag.
 
+O workflow nao roda os testes (18/12/2026). Antes de publicar, a rodada `extensao` tem de estar verde no PCG, no
+commit que vai sair: `oficina.py ferramenta suite-remota pedir --projeto valinor --rodada extensao`.
+
 ## Icones dos comandos
 
 `resources/command*16pxmono.{svg,png}`: 16x16, monocromaticos, cor `#BDBFC1`. A composicao e o "anel de

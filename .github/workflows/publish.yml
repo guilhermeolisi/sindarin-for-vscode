@@ -1,6 +1,7 @@
 name: Publish Extension
 
-# Publishes the extension to the Visual Studio Marketplace.
+# Publishes the extension to the Visual Studio Marketplace. It does not run the tests: they run on our own
+# machines, on the same commit, before publishing.
 #
 # Triggers:
 #   - pushing a version tag (e.g. `v0.2.0`)
@@ -25,8 +26,11 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v5
         with:
@@ -48,31 +52,6 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $PKG_VERSION"
             exit 1
           fi
-
-      - run: npm run check-types
-
-      - run: npm run lint
-
-      - name: Run integration tests
-        run: xvfb-run -a npm test
-
-  publish:
-    needs: test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          submodules: recursive
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci
 
       - name: Package extension
         run: npm run package-vsix
