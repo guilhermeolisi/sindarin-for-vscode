@@ -8,30 +8,30 @@
 
 Sindarin for Visual Studio Code is an extension that includes some features to make the Sindarin program easier to use with this powerful text editor.
 
-Sindarin is a crystal diffraction calculation program that uses a dedicated input script for modeling theoretical diffraction patterns. The script is designed to be simple, flexible and enables a range of possibilities for the calcules.
+Sindarin is a crystal diffraction calculation program that uses a Sindarin inscription to define theoretical diffraction models. The inscription is designed to be simple and flexible.
 
 **This extension is still a beta version**
 
 ## Features of Sindarin for VS Code
 
-The extension enables Sindarin code highlighting. Sindarin "language" is automatically enabled by the extension when the file with the ".sin" extension is opened in the editor or it can be enabled manually by selecting the "language mode selector" in the status bar. 
+The extension provides syntax highlighting for Sindarin inscriptions. VS Code automatically selects the Sindarin language mode when a `.sin` file opens in the editor. You can also select the language mode manually in the status bar.
 
-![Sindarin Code Highlighting](https://github.com/guilhermeolisi/sindarin-for-vscode/blob/master/resources/SindarinCodeHighlithing.png?raw=true)
+![Sindarin inscription highlighting](https://github.com/guilhermeolisi/sindarin-for-vscode/blob/master/resources/SindarinCodeHighlithing.png?raw=true)
 
 ![Sindarin Language in language mode selector](https://github.com/guilhermeolisi/sindarin-for-vscode/blob/master/resources/SindarinStatusBarLanguage.png?raw=true)
 
-Some commands are enable in VS Code:
-1. Interpet: run sindarin to interpret for the current sindarin file (Shortcut: Ctrl+Shift+Down Arrow)
-2. Walk: run sindarin to interpret and run optimization routine for the current sindarin file (Shortcut: Ctrl+Shift+Right Arrow)
-3. Update: run sindarin to update program form online repositorie, need internet connection (Shortcut: Ctrl+Shift+U)
-4. Manual: open the manual of sindarin program/library (Shortcut: Ctrl+Shift+M)
+The available commands are:
+1. Interpret: run Sindarin to interpret the current inscription (Shortcut: Ctrl+Shift+Down Arrow).
+2. Walk: interpret the current inscription and run the optimization routine (Shortcut: Ctrl+Shift+Right Arrow).
+3. Update: update Sindarin from its online repository. Requires an internet connection (Shortcut: Ctrl+Shift+U).
+4. Manual: open the Sindarin manual (Shortcut: Ctrl+Shift+M).
 
-These commands can be acessed by Command Pallete, short cut or dedicated icons in editor title. 
+Use the Command Palette, keyboard shortcuts or the icons in the editor title.
 ![Sindarin commands in Command Pallete](https://github.com/guilhermeolisi/sindarin-for-vscode/blob/master/resources/SindarinCommands.png?raw=true)
 
 ![Sindarin icons in editor title](https://github.com/guilhermeolisi/sindarin-for-vscode/blob/master/resources/SindarinIcons.png?raw=true)
 
-The icons are automatically enabled with the Sindarin language signed text
+The icons are enabled automatically for an inscription in Sindarin language mode.
 
 Also, the [Chart.js Preview](https://github.com/chartjs/Chart.js) extension is installed together with the sindarin extension. You can view in VS Code the diffractograms of the .chart.json5 file generated after the interpret or walk commands
 

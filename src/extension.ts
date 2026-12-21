@@ -553,23 +553,23 @@ async function promptInstallSindarin(): Promise<boolean> {
 async function resolveActiveSinFile(): Promise<string | undefined> {
 	const editor = vscode.window.activeTextEditor;
 	if (!editor) {
-		vscode.window.showErrorMessage('Open a Sindarin (.sin) file first.');
+		vscode.window.showErrorMessage('Open a Sindarin inscription (.sin) first.');
 		return undefined;
 	}
 
 	const doc = editor.document;
 	if (doc.isUntitled) {
-		vscode.window.showErrorMessage('Save the document with a .sin extension before running Sindarin.');
+		vscode.window.showErrorMessage('Save your inscription with a .sin extension before running Sindarin.');
 		return undefined;
 	}
 
 	if (doc.languageId !== 'sindarin' && path.extname(doc.fileName).toLowerCase() !== '.sin') {
-		vscode.window.showErrorMessage('The active file is not a Sindarin (.sin) file.');
+		vscode.window.showErrorMessage('The active file is not a Sindarin inscription (.sin).');
 		return undefined;
 	}
 
 	if (doc.isDirty && !(await doc.save())) {
-		vscode.window.showErrorMessage('Could not save the document. Aborting.');
+		vscode.window.showErrorMessage('Could not save the inscription. Save it and try again.');
 		return undefined;
 	}
 

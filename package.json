@@ -5,7 +5,7 @@
   "displayName": "Sindarin for VSCode",
   "icon": "resources/Sindarin128pxColor.png",
   "license": "MIT",
-  "description": "Extension for Sindarin, a program for crystal diffraction calculations",
+  "description": "Edit Sindarin inscriptions and run crystal diffraction calculations in Visual Studio Code",
   "repository": {
     "type": "git",
     "url": "https://github.com/guilhermeolisi/sindarin-for-vscode.git"
