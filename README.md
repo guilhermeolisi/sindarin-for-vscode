@@ -41,7 +41,7 @@ Also, the [Chart.js Preview](https://github.com/chartjs/Chart.js) extension is i
 
 You need the Sindarin program installed on your computer. The extension locates it in the following order:
 
-1. **`sindarin.executablePath` setting** *(recommended for custom locations)* — the full path to the Sindarin executable (or to `Sindarin.dll` on macOS). A leading `~` is expanded to your home folder.
+1. **`sindarin.executablePath` setting** *(recommended for custom locations)* — the full path to the Sindarin executable (on macOS, `Sindarin` or, for the portable package, `Sindarin.dll`). A leading `~` is expanded to your home folder.
 2. **System PATH** — if `Sindarin` is available on your `PATH` it will be used.
 3. **Default folder** — used when neither of the above is set:
    * Windows: `C:\Sindarin`
@@ -60,7 +60,9 @@ To set a custom path, open VS Code Settings, search for *Sindarin*, and fill in 
 
 #### macOS — .NET runtime
 
-On macOS, Sindarin requires the [.NET runtime](https://dotnet.microsoft.com/en-us/download/dotnet) to be installed. The extension automatically checks whether the correct version is available the first time you run a command. If it is not installed, a notification will appear with two options:
+On a Mac with Apple silicon, **Install automatically** uses a package that already includes .NET when one is available, and nothing else is needed.
+
+Otherwise (Macs with an Intel processor, and the portable package), Sindarin requires the [.NET runtime](https://dotnet.microsoft.com/en-us/download/dotnet) to be installed. The extension automatically checks whether the correct version is available the first time you run a command. If it is not installed, a notification will appear with two options:
 
 - **Install automatically** — downloads and installs the runtime silently in the background using the official Microsoft install script (no administrator password required).
 - **Download page** — opens the .NET download page in your browser so you can install it manually.

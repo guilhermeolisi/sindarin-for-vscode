@@ -1,0 +1,45 @@
+import * as path from 'path';
+
+/** Base URL of the Azure blob that hosts the latest Sindarin release archives. */
+export const SINDARIN_RELEASE_BASE = 'https://nimlothrelease.blob.core.windows.net/sindarinrelease';
+
+/**
+ * Release archives for a platform and architecture, in order of preference;
+ * empty when no prebuilt package is available.
+ *
+ * Apple silicon has a self-contained package, which needs no .NET runtime. The
+ * portable macOS package works on Intel and, with .NET installed, on Apple
+ * silicon too, so it is the fallback.
+ */
+export function sindarinDownloadUrls(platform: string, arch: string): string[] {
+	const packages: { [key: string]: string[] } = {
+		'win32-x64': ['windows-x64'],
+		'win32-ia32': ['windows-x86'],
+		'win32-arm64': ['windows-arm64'],
+		'linux-x64': ['linux-x64'],
+		'darwin-x64': ['macos-x64'],
+		'darwin-arm64': ['macos-arm64-standalone', 'macos-x64'],
+	};
+	return (packages[`${platform}-${arch}`] ?? []).map(name => `${SINDARIN_RELEASE_BASE}/Sindarin-${name}.zip`);
+}
+
+/**
+ * For a `.dll` of a self-contained macOS install, the executable next to it:
+ * that package cannot be started with `dotnet Sindarin.dll`.
+ */
+export function macStandaloneExecutable(
+	file: string,
+	exists: (file: string) => boolean,
+): string | undefined {
+	if (!file.toLowerCase().endsWith('.dll')) {
+		return undefined;
+	}
+	const executable = file.slice(0, -'.dll'.length);
+	return exists(executable) ? executable : undefined;
+}
+
+/** Environment that lets a child process find this dotnet by name. */
+export function withDotnetOnPath(dotnet: string, currentPath: string | undefined): { [key: string]: string } {
+	const folder = path.posix.dirname(dotnet);
+	return { PATH: currentPath ? `${folder}:${currentPath}` : folder };
+}

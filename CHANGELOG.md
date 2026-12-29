@@ -4,6 +4,14 @@ All notable changes to the "sindarin-for-vscode" extension will be documented in
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased, macOS]
+
+- On Macs with Apple silicon, the automatic installation prefers a Sindarin package that
+  includes .NET, and falls back to the portable package when it is not available.
+- The command continues on its own after the .NET runtime is installed.
+- An older .NET on the `PATH` no longer hides the runtime installed in `~/.dotnet`.
+- **Update** finds the .NET runtime installed by the extension.
+
 ## [0.5.0]
 
 - Removed the two **Telchar** commands (**Telchar** and **Telchar (no instrument)**),

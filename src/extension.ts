@@ -4,6 +4,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as cp from 'child_process';
 import * as https from 'https';
+import { macStandaloneExecutable, sindarinDownloadUrls, withDotnetOnPath } from './platform';
 
 type SindarinMode =
 	| 'interpret'
@@ -13,9 +14,6 @@ type SindarinMode =
 
 /** Nimloth download page, offered when automatic installation is declined or unavailable. */
 const NIMLOTH_DOWNLOAD_URL = 'https://www.nimloth.app/downloads';
-
-/** Base URL of the Azure blob that hosts the latest Sindarin release archives. */
-const SINDARIN_RELEASE_BASE = 'https://nimlothrelease.blob.core.windows.net/sindarinrelease';
 
 /** Official Microsoft script for installing the .NET runtime without sudo. */
 const DOTNET_INSTALL_SCRIPT_URL = 'https://dot.net/v1/dotnet-install.sh';
@@ -32,9 +30,6 @@ const DOTNET_KNOWN_PATHS_MACOS = [
 	path.join(os.homedir(), '.dotnet', 'dotnet'),    // dotnet-install.sh default (~/.dotnet)
 	'/usr/local/share/dotnet/dotnet',                 // Intel, official installer direct
 ];
-
-/** Cache: once the runtime is confirmed for this VS Code session, skip re-checking. */
-let macOsRuntimeVerified = false;
 
 let outputChannel: vscode.OutputChannel;
 
@@ -110,20 +105,16 @@ function findOnPath(name: string): string | undefined {
  * Finds the dotnet CLI executable.
  * Checks the system PATH first; on macOS, also checks known installation
  * paths for when VS Code is opened from the Dock (no full shell PATH).
+ * With `majorVersion`, skips every dotnet that lacks that runtime: an older
+ * dotnet on PATH must not hide the one installed in ~/.dotnet.
  */
-function findDotnet(): string | undefined {
+function findDotnet(majorVersion?: number): string | undefined {
 	const onPath = findOnPath('dotnet');
-	if (onPath) {
-		return onPath;
-	}
-	if (process.platform === 'darwin') {
-		for (const p of DOTNET_KNOWN_PATHS_MACOS) {
-			if (fs.existsSync(p)) {
-				return p;
-			}
-		}
-	}
-	return undefined;
+	const candidates = [
+		...(onPath ? [onPath] : []),
+		...(process.platform === 'darwin' ? DOTNET_KNOWN_PATHS_MACOS.filter(p => fs.existsSync(p)) : []),
+	];
+	return candidates.find(p => majorVersion === undefined || isRuntimeInstalled(p, majorVersion));
 }
 
 /**
@@ -156,9 +147,13 @@ function resolveSindarin(): SindarinLauncher | undefined {
 	}
 
 	const folder = defaultSindarinFolder();
-	const exe = path.join(folder, isMac ? 'Sindarin.dll' : executableName());
-	if (fs.existsSync(exe)) {
-		return makeLauncher(exe, isMac);
+	// On macOS the self-contained package has the executable; the portable one only has the .dll.
+	const names = isMac ? [executableName(), 'Sindarin.dll'] : [executableName()];
+	for (const name of names) {
+		const exe = path.join(folder, name);
+		if (fs.existsSync(exe)) {
+			return makeLauncher(exe, isMac);
+		}
 	}
 
 	return undefined;
@@ -166,6 +161,10 @@ function resolveSindarin(): SindarinLauncher | undefined {
 
 function makeLauncher(executable: string, isMac: boolean): SindarinLauncher {
 	const folder = path.dirname(executable);
+	const standalone = isMac ? macStandaloneExecutable(executable, fs.existsSync) : undefined;
+	if (standalone) {
+		return { command: standalone, prefixArgs: [], folder };
+	}
 	if (isMac && executable.toLowerCase().endsWith('.dll')) {
 		// Use the absolute dotnet path so VS Code opened from the Dock works.
 		// Falls back to the plain 'dotnet' string if not found yet; ensureMacOsRuntime
@@ -228,7 +227,7 @@ function isRuntimeInstalled(dotnetPath: string, majorVersion: number): boolean {
 async function installDotnetRuntime(majorVersion: number): Promise<boolean> {
 	const taskName = `Install .NET ${majorVersion} runtime`;
 	const script =
-		`curl -sSL ${DOTNET_INSTALL_SCRIPT_URL}` +
+		`set -o pipefail; curl -fsSL ${DOTNET_INSTALL_SCRIPT_URL}` +
 		` | bash -s -- --runtime dotnet --channel ${majorVersion}.0`;
 
 	const task = new vscode.Task(
@@ -236,7 +235,8 @@ async function installDotnetRuntime(majorVersion: number): Promise<boolean> {
 		vscode.TaskScope.Workspace,
 		taskName,
 		'sindarin',
-		new vscode.ShellExecution(script),
+		// bash explicitly: pipefail makes a failed download fail the task.
+		new vscode.ShellExecution('/bin/bash', ['-c', script]),
 	);
 
 	await vscode.tasks.executeTask(task);
@@ -280,118 +280,48 @@ async function installDotnetRuntime(majorVersion: number): Promise<boolean> {
  *   - "Install automatically" — runs dotnet-install.sh (no sudo required)
  *   - "Download page"         — opens the official .NET download page
  *
- * Returns true when Sindarin can be launched, false when the user should
+ * Returns the dotnet that has the runtime, or undefined when the user should
  * take action first.
  */
-async function ensureMacOsRuntime(launcher: SindarinLauncher): Promise<boolean> {
-	if (macOsRuntimeVerified) {
-		return true;
-	}
-
-	const dotnet = launcher.command;
-	const dllPath = launcher.prefixArgs[0];
-
-	// ── Step 1: is dotnet available at all? ──────────────────────────────────
-	// launcher.command is an absolute path when findDotnet() succeeded, or the
-	// plain string 'dotnet' as a fallback when it was not found.
-	if (!path.isAbsolute(dotnet)) {
-		// dotnet was not found on PATH or in any known location
-		const required = readRequiredRuntime(dllPath);
-		const majorVersion = required
-			? parseInt(required.version.split('.')[0], 10)
-			: 10; // safe default
-
-		const choice = await vscode.window.showErrorMessage(
-			`The .NET ${majorVersion} runtime is required to run Sindarin on macOS but was not found.`,
-			'Install automatically',
-			'Download page',
-		);
-		if (choice === 'Download page') {
-			vscode.env.openExternal(
-				vscode.Uri.parse(
-					`https://dotnet.microsoft.com/en-us/download/dotnet/${majorVersion}.0`,
-				),
-			);
-		} else if (choice === 'Install automatically') {
-			await installDotnetRuntime(majorVersion);
-		}
-		return false; // user must restart VS Code after install so PATH is refreshed
-	}
-
-	// ── Step 2: is the required runtime version installed? ───────────────────
+async function ensureMacOsRuntime(dllPath: string): Promise<string | undefined> {
 	const required = readRequiredRuntime(dllPath);
-	if (!required) {
-		// Cannot determine the required version — proceed optimistically
-		macOsRuntimeVerified = true;
-		return true;
+	const majorVersion = required ? parseInt(required.version.split('.')[0], 10) : 10;
+
+	const found = findDotnet(majorVersion);
+	if (found) {
+		return found;
 	}
 
-	const majorVersion = parseInt(required.version.split('.')[0], 10);
-
-	if (isRuntimeInstalled(dotnet, majorVersion)) {
-		macOsRuntimeVerified = true;
-		return true;
-	}
-
-	// Required runtime is missing
-	const choice = await vscode.window.showWarningMessage(
-		`.NET ${majorVersion} runtime is required to run Sindarin on macOS but is not installed.`,
+	const choice = await vscode.window.showErrorMessage(
+		`The .NET ${majorVersion} runtime is required to run Sindarin on macOS but was not found.`,
 		'Install automatically',
 		'Download page',
 	);
-
 	if (choice === 'Download page') {
 		vscode.env.openExternal(
-			vscode.Uri.parse(
-				`https://dotnet.microsoft.com/en-us/download/dotnet/${majorVersion}.0`,
-			),
+			vscode.Uri.parse(`https://dotnet.microsoft.com/en-us/download/dotnet/${majorVersion}.0`),
 		);
-		return false;
+		return undefined;
+	}
+	if (choice !== 'Install automatically' || !(await installDotnetRuntime(majorVersion))) {
+		return undefined;
 	}
 
-	if (choice === 'Install automatically') {
-		const ok = await installDotnetRuntime(majorVersion);
-		if (ok) {
-			macOsRuntimeVerified = true;
-		}
-		return ok;
+	const installed = findDotnet(majorVersion);
+	if (!installed) {
+		vscode.window.showErrorMessage(
+			`The .NET ${majorVersion} runtime was installed but could not be found. Restart VS Code and try again.`,
+		);
 	}
-
-	return false;
+	return installed;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ─── Sindarin program detection & installation ───────────────────────────────
 
-/**
- * Returns the release archive URL for the current platform/architecture,
- * or `undefined` when no prebuilt package is available.
- *
- * macOS ships a single runtime-dependent package that works on both Intel
- * and Apple Silicon, since the architecture is handled by the .NET runtime.
- */
-function sindarinDownloadUrl(): string | undefined {
-	const { platform, arch } = process;
-	if (platform === 'win32') {
-		if (arch === 'x64') {
-			return `${SINDARIN_RELEASE_BASE}/Sindarin-windows-x64.zip`;
-		}
-		if (arch === 'ia32') {
-			return `${SINDARIN_RELEASE_BASE}/Sindarin-windows-x86.zip`;
-		}
-		if (arch === 'arm64') {
-			return `${SINDARIN_RELEASE_BASE}/Sindarin-windows-arm64.zip`;
-		}
-	} else if (platform === 'linux') {
-		if (arch === 'x64') {
-			return `${SINDARIN_RELEASE_BASE}/Sindarin-linux-x64.zip`;
-		}
-	} else if (platform === 'darwin') {
-		return `${SINDARIN_RELEASE_BASE}/Sindarin-macos-x64.zip`;
-	}
-	return undefined;
-}
+/** The server has no such file. */
+class NotFoundError extends Error {}
 
 /** Downloads a file over HTTPS, following redirects and reporting progress. */
 function downloadFile(
@@ -422,7 +352,8 @@ function downloadFile(
 					}
 					if (status !== 200) {
 						response.resume();
-						cleanupAndReject(new Error(`Download failed: HTTP ${status}`));
+						const text = `Download failed: HTTP ${status}`;
+						cleanupAndReject(status === 404 ? new NotFoundError(text) : new Error(text));
 						return;
 					}
 					const total = parseInt(response.headers['content-length'] ?? '0', 10);
@@ -439,6 +370,24 @@ function downloadFile(
 
 		request(url, 0);
 	});
+}
+
+/** Downloads the first URL that exists: a package not released yet falls back to the next one. */
+async function downloadFirstAvailable(
+	urls: string[],
+	dest: string,
+	onProgress?: (received: number, total: number) => void,
+): Promise<void> {
+	for (const [index, url] of urls.entries()) {
+		try {
+			await downloadFile(url, dest, onProgress);
+			return;
+		} catch (err) {
+			if (!(err instanceof NotFoundError) || index === urls.length - 1) {
+				throw err;
+			}
+		}
+	}
 }
 
 /** Extracts a .zip into the destination folder using platform-native tools. */
@@ -471,8 +420,8 @@ function extractZip(zipPath: string, destFolder: string): void {
  * notification. Returns true on success.
  */
 async function installSindarin(): Promise<boolean> {
-	const url = sindarinDownloadUrl();
-	if (!url) {
+	const urls = sindarinDownloadUrls(process.platform, process.arch);
+	if (urls.length === 0) {
 		vscode.window.showErrorMessage(
 			`Automatic installation is not available for your platform (${process.platform}/${process.arch}). ` +
 				`Please download Sindarin manually from ${NIMLOTH_DOWNLOAD_URL}`,
@@ -493,7 +442,7 @@ async function installSindarin(): Promise<boolean> {
 			async progress => {
 				progress.report({ message: 'Downloading…' });
 				let lastPct = 0;
-				await downloadFile(url, zipPath, (received, total) => {
+				await downloadFirstAvailable(urls, zipPath, (received, total) => {
 					if (total > 0) {
 						const pct = Math.floor((received / total) * 100);
 						if (pct >= lastPct + 5) {
@@ -504,6 +453,11 @@ async function installSindarin(): Promise<boolean> {
 				});
 				progress.report({ message: 'Extracting…' });
 				extractZip(zipPath, folder);
+				// A zip made on Windows carries no execute permission.
+				const executable = path.join(folder, executableName());
+				if (process.platform !== 'win32' && fs.existsSync(executable)) {
+					fs.chmodSync(executable, 0o755);
+				}
 			},
 		);
 		vscode.window.showInformationMessage(`Sindarin installed to ${folder}.`);
@@ -615,7 +569,7 @@ function installerOverride(
 	}
 
 	if (isMac) {
-		const dotnet = findDotnet() ?? 'dotnet';
+		const dotnet = launcher.prefixArgs.length > 0 ? launcher.command : findDotnet() ?? 'dotnet';
 		return { command: dotnet, args: [installer, launcher.folder] };
 	}
 	return { command: installer, args: [launcher.folder] };
@@ -638,15 +592,16 @@ async function runSindarin(mode: SindarinMode): Promise<void> {
 		}
 	}
 
-	// macOS: verify dotnet is available and the required runtime is installed
-	// before attempting to launch. Re-resolves after a successful install so
-	// the newly found ~/.dotnet/dotnet path is picked up.
+	// macOS, portable package: use a dotnet that has the required runtime.
+	let env: { [key: string]: string } | undefined;
 	if (process.platform === 'darwin' && launcher.prefixArgs.length > 0) {
-		if (!(await ensureMacOsRuntime(launcher))) {
+		const dotnet = await ensureMacOsRuntime(launcher.prefixArgs[0]);
+		if (!dotnet) {
 			return;
 		}
-		// Re-resolve: if dotnet was just installed it is now at ~/.dotnet/dotnet
-		launcher = resolveSindarin() ?? launcher;
+		launcher = { ...launcher, command: dotnet };
+		// Sindarin starts its updater as plain "dotnet", which ~/.dotnet does not put on PATH.
+		env = withDotnetOnPath(dotnet, process.env.PATH);
 	}
 
 	let cwd: string | undefined;
@@ -671,7 +626,7 @@ async function runSindarin(mode: SindarinMode): Promise<void> {
 		}
 	}
 
-	const execution = new vscode.ShellExecution(command, args, cwd ? { cwd } : {});
+	const execution = new vscode.ShellExecution(command, args, { cwd, env });
 	const task = new vscode.Task(
 		{ type: 'sindarin', mode },
 		vscode.TaskScope.Workspace,
