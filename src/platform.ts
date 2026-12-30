@@ -51,11 +51,13 @@ export function withDotnetOnPath(dotnet: string, currentPath: string | undefined
  * it installs anything.
  *
  * `-g 0` limits the search to this task, and the brackets keep the pattern from
- * matching this script itself.
+ * matching this script itself. Its arguments can still match, when the install
+ * path has that name, and only the macOS pgrep leaves its caller out: `$$` does it
+ * everywhere.
  */
 const WAIT_FOR_UPDATER =
 	'"$@"; status=$?; ' +
-	"while pgrep -g 0 -f '[A]utoUpdaterConsole' >/dev/null 2>&1; do sleep 1; done; " +
+	"while pgrep -g 0 -f '[A]utoUpdaterConsole' 2>/dev/null | grep -qvx \"$$\"; do sleep 1; done; " +
 	'exit $status';
 
 /** Linux/macOS command line that keeps the terminal open until the update is installed. */
