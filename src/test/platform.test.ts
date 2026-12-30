@@ -1,5 +1,15 @@
 import * as assert from 'assert';
-import { macStandaloneExecutable, SINDARIN_RELEASE_BASE, sindarinDownloadUrls, withDotnetOnPath } from '../platform';
+import * as cp from 'child_process';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import {
+	macStandaloneExecutable,
+	SINDARIN_RELEASE_BASE,
+	sindarinDownloadUrls,
+	updateCommand,
+	withDotnetOnPath,
+} from '../platform';
 
 suite('Platform packages', () => {
 	test('Apple silicon prefers the self-contained package and falls back to the portable one', () => {
@@ -35,5 +45,29 @@ suite('Platform packages', () => {
 			PATH: '/Users/u/.dotnet:/usr/bin:/bin',
 		});
 		assert.deepStrictEqual(withDotnetOnPath('/Users/u/.dotnet/dotnet', undefined), { PATH: '/Users/u/.dotnet' });
+	});
+
+	test('the update command ends after the updater does, with the exit code of Sindarin', function () {
+		if (process.platform === 'win32') {
+			this.skip();
+		}
+		this.timeout(20000);
+		const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sindarin update '));
+		try {
+			const updater = path.join(folder, 'AutoUpdaterConsole');
+			const program = path.join(folder, 'program');
+			const installed = path.join(folder, 'installed');
+			fs.writeFileSync(updater, '#!/bin/sh\nsleep 2\ntouch "$1"\n', { mode: 0o755 });
+			fs.writeFileSync(program, '#!/bin/sh\n"$1" "$2" >/dev/null 2>&1 &\nexit 3\n', { mode: 0o755 });
+
+			const update = updateCommand(program, [updater, installed]);
+			// Its own process group, as in a VS Code terminal.
+			const result = cp.spawnSync(update.command, update.args, { detached: true } as cp.SpawnSyncOptions);
+
+			assert.strictEqual(result.status, 3);
+			assert.ok(fs.existsSync(installed), 'the command ended before the updater');
+		} finally {
+			fs.rmSync(folder, { recursive: true, force: true });
+		}
 	});
 });

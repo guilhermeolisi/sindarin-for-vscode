@@ -4,7 +4,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as cp from 'child_process';
 import * as https from 'https';
-import { macStandaloneExecutable, sindarinDownloadUrls, withDotnetOnPath } from './platform';
+import { macStandaloneExecutable, sindarinDownloadUrls, updateCommand, withDotnetOnPath } from './platform';
 
 type SindarinMode =
 	| 'interpret'
@@ -626,7 +626,13 @@ async function runSindarin(mode: SindarinMode): Promise<void> {
 		}
 	}
 
-	const execution = new vscode.ShellExecution(command, args, { cwd, env });
+	let execution: vscode.ShellExecution | vscode.ProcessExecution;
+	if (mode === 'update' && process.platform !== 'win32') {
+		const update = updateCommand(command, args);
+		execution = new vscode.ProcessExecution(update.command, update.args, { cwd, env });
+	} else {
+		execution = new vscode.ShellExecution(command, args, { cwd, env });
+	}
 	const task = new vscode.Task(
 		{ type: 'sindarin', mode },
 		vscode.TaskScope.Workspace,

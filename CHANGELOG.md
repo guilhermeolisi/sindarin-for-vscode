@@ -11,6 +11,8 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - The command continues on its own after the .NET runtime is installed.
 - An older .NET on the `PATH` no longer hides the runtime installed in `~/.dotnet`.
 - **Update** finds the .NET runtime installed by the extension.
+- On Linux and macOS, **Update** keeps the terminal open until the new version is
+  installed. Before, the terminal closed too early and nothing was installed.
 
 ## [0.5.0]
 

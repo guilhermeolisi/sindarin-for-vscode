@@ -43,3 +43,22 @@ export function withDotnetOnPath(dotnet: string, currentPath: string | undefined
 	const folder = path.posix.dirname(dotnet);
 	return { PATH: currentPath ? `${folder}:${currentPath}` : folder };
 }
+
+/**
+ * Runs the command, then waits for the updater it leaves behind. Sindarin starts
+ * AutoUpdaterConsole and exits, so that its files can be replaced. VS Code closes
+ * the task terminal as soon as the command ends, which kills the updater before
+ * it installs anything.
+ *
+ * `-g 0` limits the search to this task, and the brackets keep the pattern from
+ * matching this script itself.
+ */
+const WAIT_FOR_UPDATER =
+	'"$@"; status=$?; ' +
+	"while pgrep -g 0 -f '[A]utoUpdaterConsole' >/dev/null 2>&1; do sleep 1; done; " +
+	'exit $status';
+
+/** Linux/macOS command line that keeps the terminal open until the update is installed. */
+export function updateCommand(command: string, args: string[]): { command: string; args: string[] } {
+	return { command: '/bin/sh', args: ['-c', WAIT_FOR_UPDATER, 'sindarin-update', command, ...args] };
+}
