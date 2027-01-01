@@ -56,7 +56,8 @@
       },
       {
         "command": "sindarin-lang.update",
-        "key": "ctrl+shift+u"
+        "key": "ctrl+shift+u",
+        "linux": "ctrl+alt+u"
       },
       {
         "command": "sindarin-lang.manual",

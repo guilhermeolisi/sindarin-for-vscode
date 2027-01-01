@@ -23,7 +23,7 @@ The extension provides syntax highlighting for Sindarin inscriptions. VS Code au
 The available commands are:
 1. Interpret: run Sindarin to interpret the current inscription (Shortcut: Ctrl+Shift+Down Arrow).
 2. Walk: interpret the current inscription and run the optimization routine (Shortcut: Ctrl+Shift+Right Arrow).
-3. Update: update Sindarin from its online repository. Requires an internet connection (Shortcut: Ctrl+Shift+U).
+3. Update: update Sindarin from its online repository. Requires an internet connection (Shortcut: Ctrl+Shift+U, or Ctrl+Alt+U on Linux).
 4. Manual: open the Sindarin manual (Shortcut: Ctrl+Shift+M).
 
 Use the Command Palette, keyboard shortcuts or the icons in the editor title.

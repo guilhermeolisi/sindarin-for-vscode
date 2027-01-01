@@ -60,6 +60,20 @@ const WAIT_FOR_UPDATER =
 	"while pgrep -g 0 -f '[A]utoUpdaterConsole' 2>/dev/null | grep -qvx \"$$\"; do sleep 1; done; " +
 	'exit $status';
 
+/**
+ * Linux command line that opens the manual in a session of its own. Sindarin starts
+ * the PDF reader and exits. VS Code then closes the task terminal, and the hangup
+ * signal reaches every process left in the terminal session, the reader included.
+ *
+ * Without setsid, the manual opens as before.
+ */
+const OPEN_IN_NEW_SESSION = 'if command -v setsid >/dev/null 2>&1; then exec setsid -w "$@"; fi; exec "$@"';
+
+/** Linux command line that leaves the PDF reader open after the terminal closes. */
+export function manualCommand(command: string, args: string[]): { command: string; args: string[] } {
+	return { command: '/bin/sh', args: ['-c', OPEN_IN_NEW_SESSION, 'sindarin-manual', command, ...args] };
+}
+
 /** Linux/macOS command line that keeps the terminal open until the update is installed. */
 export function updateCommand(command: string, args: string[]): { command: string; args: string[] } {
 	return { command: '/bin/sh', args: ['-c', WAIT_FOR_UPDATER, 'sindarin-update', command, ...args] };

@@ -22,6 +22,19 @@ suite('Sindarin extension', () => {
 		}
 	});
 
+	// No Linux, Ctrl+Shift+U e a entrada de caractere Unicode do sistema: o texto digitado depois entrava na inscricao.
+	test('the Update shortcut on Linux is not the Unicode input of the system', () => {
+		const keys: { command: string; key: string; linux?: string }[] =
+			vscode.extensions.getExtension(EXTENSION_ID)?.packageJSON?.contributes?.keybindings ?? [];
+		const update = keys.find(k => k.command === 'sindarin-lang.update');
+
+		assert.strictEqual(update?.key, 'ctrl+shift+u');
+		assert.strictEqual(update?.linux, 'ctrl+alt+u');
+		for (const k of keys) {
+			assert.notStrictEqual(k.linux ?? k.key, 'ctrl+shift+u', `${k.command} on Linux`);
+		}
+	});
+
 	// O Telchar saiu da CLI publicada do Sindarin (E322): ele roda no Nimloth e no add-on do agente de IA, e um
 	// comando que ainda o chamasse so receberia a recusa da CLI.
 	test('offers no Telchar command', async () => {

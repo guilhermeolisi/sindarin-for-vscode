@@ -5,6 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import {
 	macStandaloneExecutable,
+	manualCommand,
 	SINDARIN_RELEASE_BASE,
 	sindarinDownloadUrls,
 	updateCommand,
@@ -66,6 +67,39 @@ suite('Platform packages', () => {
 
 			assert.strictEqual(result.status, 3);
 			assert.ok(fs.existsSync(installed), 'the command ended before the updater');
+		} finally {
+			fs.rmSync(folder, { recursive: true, force: true });
+		}
+	});
+
+	test('the manual stays open after the terminal closes, with the exit code of Sindarin', async function () {
+		if (process.platform !== 'linux') {
+			this.skip();
+		}
+		this.timeout(20000);
+		const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'sindarin manual '));
+		try {
+			const reader = path.join(folder, 'reader');
+			const program = path.join(folder, 'program');
+			fs.writeFileSync(reader, '#!/bin/sh\nsleep 2\ntouch "$1"\n', { mode: 0o755 });
+			fs.writeFileSync(program, '#!/bin/sh\n"$1" "$2" &\nexit 3\n', { mode: 0o755 });
+
+			// `script` gives the command a real terminal, and closes it when the command ends.
+			const runInTerminal = (command: string, args: string[]): number | null => {
+				const line = [command, ...args].map(a => `'${a.replace(/'/g, "'\\''")}'`).join(' ');
+				const shell = { ...process.env, SHELL: '/bin/sh' };
+				return cp.spawnSync('script', ['-qefc', `exec ${line}`, '/dev/null'], { env: shell, stdio: 'ignore' }).status;
+			};
+			const closed = path.join(folder, 'closed');
+			const open = path.join(folder, 'open');
+			const manual = manualCommand(program, [reader, open]);
+
+			assert.strictEqual(runInTerminal(program, [reader, closed]), 3);
+			assert.strictEqual(runInTerminal(manual.command, manual.args), 3);
+			await new Promise(resolve => setTimeout(resolve, 4000));
+
+			assert.ok(!fs.existsSync(closed), 'the terminal of this test does not close its processes');
+			assert.ok(fs.existsSync(open), 'the reader closed with the terminal');
 		} finally {
 			fs.rmSync(folder, { recursive: true, force: true });
 		}

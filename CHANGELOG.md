@@ -13,6 +13,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - **Update** finds the .NET runtime installed by the extension.
 - On Linux and macOS, **Update** keeps the terminal open until the new version is
   installed. Before, the terminal closed too early and nothing was installed.
+- On Linux, **Manual** leaves the manual open. Before, the PDF reader closed together
+  with the terminal.
+- On Linux, the shortcut of **Update** is `Ctrl+Alt+U`. The system uses `Ctrl+Shift+U`
+  to type Unicode characters.
 
 ## [0.5.0]
 
