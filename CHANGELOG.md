@@ -4,7 +4,7 @@ All notable changes to the "sindarin-for-vscode" extension will be documented in
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
-## [Unreleased, macOS]
+## [0.5.1]
 
 - On Macs with Apple silicon, the automatic installation prefers a Sindarin package that
   includes .NET, and falls back to the portable package when it is not available.
